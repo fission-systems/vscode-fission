@@ -1,7 +1,7 @@
 {
   "name": "fission-decompiler",
-  "displayName": "Fission Decompiler",
-  "description": "Decompile ELF, PE and Mach-O functions to C, and give Copilot and other agents Fission's MCP tools.",
+  "displayName": "Fission Binary Analysis",
+  "description": "Binary analysis for ELF, PE and Mach-O: give Copilot and other agents Fission's MCP tools (disassembly, cross-references, call graphs, decompilation, emulation, verify), and decompile functions to C.",
   "version": "0.1.0",
   "publisher": "fission-systems",
   "license": "Apache-2.0",

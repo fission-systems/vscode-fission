@@ -1,6 +1,6 @@
-# Fission Decompiler for VS Code
+# Fission Binary Analysis for VS Code
 
-[Fission](https://github.com/fission-systems/Fission) is a decompiler for ELF, PE and Mach-O binaries, built as a command-line tool for agents and scripts. This extension brings it into VS Code in two ways:
+[Fission](https://github.com/fission-systems/Fission) is a binary analysis toolkit for ELF, PE and Mach-O binaries, built as a command-line tool for agents and scripts: disassembly, cross-references, call graphs, type recovery, a decompiler to C, an emulator and `verify`. This extension brings it into VS Code in two ways:
 
 - **Agent tools.** The extension offers `fission_cli mcp`, Fission's Model Context Protocol server, to Copilot agent mode and any other MCP client in VS Code. An agent can then list functions, decompile, follow cross-references and check decompiled code with `verify`, all against binaries on your machine.
 - **Decompile Function…** Pick a binary and a function, and the C opens in an editor.
