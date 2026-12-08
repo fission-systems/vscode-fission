@@ -1,0 +1,100 @@
+{
+  "name": "fission-decompiler",
+  "displayName": "Fission Decompiler",
+  "description": "Decompile ELF, PE and Mach-O functions to C, and give Copilot and other agents Fission's MCP tools.",
+  "version": "0.1.0",
+  "publisher": "fission-systems",
+  "license": "Apache-2.0",
+  "icon": "icon.png",
+  "homepage": "https://fission-systems.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fission-systems/vscode-fission"
+  },
+  "bugs": {
+    "url": "https://github.com/fission-systems/vscode-fission/issues"
+  },
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "categories": [
+    "AI",
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "decompiler",
+    "reverse engineering",
+    "binary analysis",
+    "mcp",
+    "elf",
+    "pe",
+    "mach-o",
+    "disassembler"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "fission.mcp",
+        "label": "Fission"
+      }
+    ],
+    "commands": [
+      {
+        "command": "fission.decompileFunction",
+        "title": "Decompile Function\u2026",
+        "category": "Fission"
+      },
+      {
+        "command": "fission.install",
+        "title": "Install or Update fission_cli",
+        "category": "Fission"
+      },
+      {
+        "command": "fission.showVersion",
+        "title": "Show fission_cli Version",
+        "category": "Fission"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "fission.decompileFunction",
+          "when": "!explorerResourceIsFolder",
+          "group": "navigation@90"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Fission",
+      "properties": {
+        "fission.path": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Path to `fission_cli`. Empty: look on `PATH`, then use the copy this extension downloaded.",
+          "scope": "machine"
+        },
+        "fission.version": {
+          "type": "string",
+          "default": "latest",
+          "markdownDescription": "Release to download with **Fission: Install or Update fission_cli**: a tag such as `v0.8.0`, or `latest`.",
+          "scope": "machine"
+        },
+        "fission.mcp.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Offer `fission_cli mcp` to Copilot agent mode and other MCP clients in VS Code."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/core.test.js",
+    "package": "npx --yes @vscode/vsce@3 package --no-dependencies",
+    "test:vscode": "node test/vscode/run.js"
+  },
+  "devDependencies": {
+    "@vscode/test-electron": "^3.1.0"
+  }
+}
