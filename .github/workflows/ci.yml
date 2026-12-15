@@ -62,7 +62,21 @@ jobs:
           name: vsix
           path: '*.vsix'
 
+  # The shared release check (Fission's release-identity.yml): resolves the
+  # tag (empty: latest) with this run's token, and checks the release's
+  # release.json and the tag's commit agree. The extension's own lookup is
+  # anonymous, and hosted runners share that limit per IP (HTTP 403 seen).
+  release:
+    name: Release
+    # First-party: the check tracks Fission main.
+    uses: fission-systems/Fission/.github/workflows/release-identity.yml@ci/release-identity # zizmor: ignore[unpinned-uses]
+    with:
+      tag: ${{ inputs.tag }}
+      sha: ${{ inputs.sha }}
+      follow_latest: false
+
   install-smoke:
+    needs: release
     strategy:
       fail-fast: false
       matrix:
@@ -70,8 +84,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
-      FISSION_VERSION: ${{ inputs.tag || 'latest' }}
-      FISSION_SHA: ${{ inputs.sha }}
+      TAG: ${{ needs.release.outputs.tag }}
+      SHA: ${{ needs.release.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,29 +93,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # Resolve `latest` once, with this job's token. The extension's own lookup
-      # is anonymous, and on hosted runners the anonymous API limit is shared
-      # by every job on the same IP (it failed install-smoke with HTTP 403).
-      - name: Release to check
-        id: rel
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag="$FISSION_VERSION"
-          if [ "$tag" = latest ]; then
-            tag="$(gh release view --repo fission-systems/Fission --json tagName --jq .tagName)"
-          fi
-          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
       - name: Install with the extension's installer
-        env:
-          TAG: ${{ steps.rel.outputs.tag }}
         run: node test/install-smoke.js "$TAG"
       - name: The extension's fission_cli calls (list, decomp, mcp)
-        env:
-          TAG: ${{ steps.rel.outputs.tag }}
-        run: node test/compat.js "$TAG" "$FISSION_SHA"
+        run: node test/compat.js "$TAG" "$SHA"
 
   extension-host:
     strategy:
