@@ -1,11 +1,47 @@
 name: ci
 
+# Unit tests and the VSIX, then on every OS: install a Fission release with the
+# extension's own installer and make each fission_cli call the extension makes
+# (test/compat.js), and run the extension in a real VS Code.
+#
+# Fission's "Release downstream" workflow dispatches this for each published
+# release with `tag` and `sha`, so a new release is checked against the
+# extension as published. Nothing is published from here; a new extension
+# version is released by hand, only when the extension needs a change.
+
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch' && inputs.tag != ''
+      && format('release {0}{1} [{2}]', inputs.tag, inputs.dry_run && ' (dry-run)' || '', inputs.request_id)
+      || github.event_name == 'pull_request' && github.event.pull_request.title
+      || format('ci ({0})', github.event_name) }}
+
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Fission release tag to test against (empty for latest)
+        type: string
+        default: ""
+      sha:
+        description: The commit the release's release.json names (checked against --version when set)
+        type: string
+        default: ""
+      dry_run:
+        description: No effect (this workflow only tests); recorded in the run name
+        type: boolean
+        default: false
+      request_id:
+        description: Set by Fission's Release downstream workflow to find this run
+        type: string
+        default: ""
+      latest:
+        description: Set by Release downstream (informational)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,14 +66,42 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      FISSION_VERSION: ${{ inputs.tag || 'latest' }}
+      FISSION_SHA: ${{ inputs.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node test/install-smoke.js latest
+      # Resolve `latest` once, with this job's token. The extension's own lookup
+      # is anonymous, and on hosted runners the anonymous API limit is shared
+      # by every job on the same IP (it failed install-smoke with HTTP 403).
+      - name: Release to check
+        id: rel
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$FISSION_VERSION"
+          if [ "$tag" = latest ]; then
+            tag="$(gh release view --repo fission-systems/Fission --json tagName --jq .tagName)"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+      - name: Install with the extension's installer
+        env:
+          TAG: ${{ steps.rel.outputs.tag }}
+        run: node test/install-smoke.js "$TAG"
+      - name: The extension's fission_cli calls (list, decomp, mcp)
+        env:
+          TAG: ${{ steps.rel.outputs.tag }}
+        run: node test/compat.js "$TAG" "$FISSION_SHA"
 
   extension-host:
     strategy:
