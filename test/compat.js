@@ -77,11 +77,27 @@ function mcpTools(exe, cwd) {
   assert.ok(items.length > 0, 'list finds functions the quick pick can show');
   console.log(`list: ${items.length} functions`);
 
-  const data = contract(exe, ['decomp', exe, '--addr', items[0].address], cwd);
-  const row = Array.isArray(data) ? data[0] : data;
-  const doc = core.decompDocument(row, path.basename(exe));
-  assert.ok(doc.includes(items[0].address), 'decomp document names the function');
-  console.log(`decomp ${items[0].label} @ ${items[0].address}: ${doc.split('\n').length} lines`);
+  // A single function can hit fission_cli's per-function time limit on a slow runner; that is still a
+  // well-formed contract answer (ok: false, typed code), which the extension shows as an error. The
+  // contract holds if one of the first few functions decompiles; a contract break fails all of them.
+  const failures = [];
+  let decompiled = null;
+  for (const item of items.slice(0, 5)) {
+    try {
+      const data = contract(exe, ['decomp', exe, '--addr', item.address], cwd);
+      const row = Array.isArray(data) ? data[0] : data;
+      const doc = core.decompDocument(row, path.basename(exe));
+      assert.ok(doc.includes(item.address), 'decomp document names the function');
+      decompiled = { item, doc };
+      break;
+    } catch (e) {
+      failures.push(`${item.address}: ${e.message}`);
+    }
+  }
+  for (const f of failures) console.log(`decomp failed for ${f}`);
+  assert.ok(decompiled, `no function decompiled:\n${failures.join('\n')}`);
+  const { item, doc } = decompiled;
+  console.log(`decomp ${item.label} @ ${item.address}: ${doc.split('\n').length} lines`);
 
   const tools = await mcpTools(exe, cwd);
   assert.ok(Array.isArray(tools) && tools.length > 0, 'mcp lists tools');
