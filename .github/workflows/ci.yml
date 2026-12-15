@@ -79,9 +79,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node test/install-smoke.js "$FISSION_VERSION"
-      # Resolve `latest` with this job's token: the extension's own lookup is
-      # anonymous and shares the runner's rate limit (install-smoke covers it).
+      # Resolve `latest` once, with this job's token. The extension's own lookup
+      # is anonymous, and on hosted runners the anonymous API limit is shared
+      # by every job on the same IP (it failed install-smoke with HTTP 403).
       - name: Release to check
         id: rel
         shell: bash
@@ -94,6 +94,10 @@ jobs:
             tag="$(gh release view --repo fission-systems/Fission --json tagName --jq .tagName)"
           fi
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+      - name: Install with the extension's installer
+        env:
+          TAG: ${{ steps.rel.outputs.tag }}
+        run: node test/install-smoke.js "$TAG"
       - name: The extension's fission_cli calls (list, decomp, mcp)
         env:
           TAG: ${{ steps.rel.outputs.tag }}
