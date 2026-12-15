@@ -80,8 +80,24 @@ jobs:
         with:
           node-version: 22
       - run: node test/install-smoke.js "$FISSION_VERSION"
+      # Resolve `latest` with this job's token: the extension's own lookup is
+      # anonymous and shares the runner's rate limit (install-smoke covers it).
+      - name: Release to check
+        id: rel
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$FISSION_VERSION"
+          if [ "$tag" = latest ]; then
+            tag="$(gh release view --repo fission-systems/Fission --json tagName --jq .tagName)"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
       - name: The extension's fission_cli calls (list, decomp, mcp)
-        run: node test/compat.js "$FISSION_VERSION" "$FISSION_SHA"
+        env:
+          TAG: ${{ steps.rel.outputs.tag }}
+        run: node test/compat.js "$TAG" "$FISSION_SHA"
 
   extension-host:
     strategy:
