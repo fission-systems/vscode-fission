@@ -8,10 +8,21 @@ installs a Fission release with the extension's own installer and makes every
 Fission's *Release downstream* workflow runs it for each new Fission release, so
 a release that breaks the extension shows up there.
 
-Nothing publishes the extension automatically. A new version is released only
-when the extension itself changes: bump `version` in `package.json`, add a
-`CHANGELOG.md` entry, merge, then publish the VSIX that CI built for that commit.
-Automating that needs, as repository secrets, `VSCE_PAT` (an Azure DevOps
-personal access token with the Marketplace *Manage* scope for the
-`fission-systems` publisher) and, for Open VSX, `OVSX_PAT`; neither is set up
-yet.
+A new version is released only when the extension itself changes:
+
+1. Bump `version` in `package.json`, add a `CHANGELOG.md` entry, and merge.
+2. Push the tag `v<version>` on that commit. [`publish.yml`](.github/workflows/publish.yml)
+   runs `ci.yml` for it and publishes the VSIX from that run to Open VSX.
+3. Publish the same VSIX to the VS Code Marketplace by hand. Download it from
+   the run's `vsix` artifact.
+
+Open VSX uses
+[trusted publishing](https://github.com/eclipse-openvsx/openvsx/wiki/Trusted-Publishing),
+so the repository stores no token. It needs a trusted publisher registered once
+at <https://open-vsx.org/user-settings/trusted-publishers>: namespace
+`fission-systems`, GitHub repository `fission-systems/vscode-fission`, workflow
+`publish.yml`, environment `open-vsx`.
+
+Automating the Marketplace needs `VSCE_PAT` as a repository secret (an Azure
+DevOps personal access token with the Marketplace *Manage* scope for the
+`fission-systems` publisher); it is not set up.
