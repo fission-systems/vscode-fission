@@ -6,8 +6,8 @@ name: ci
 #
 # Fission's "Release downstream" workflow dispatches this for each published
 # release with `tag` and `sha`, so a new release is checked against the
-# extension as published. Nothing is published from here; a new extension
-# version is released by hand, only when the extension needs a change.
+# extension as published. Nothing is published from here; a `v*` tag runs
+# publish.yml, which calls this workflow before publishing.
 
 run-name: >-
   ${{ github.event_name == 'workflow_dispatch' && inputs.tag != ''
@@ -18,8 +18,8 @@ run-name: >-
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
+  workflow_call:
   workflow_dispatch:
     inputs:
       tag:
